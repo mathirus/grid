@@ -1,0 +1,35 @@
+# Grid Trading Bot - Dependencies
+# Python 3.10+ required
+
+# Exchange connectivity
+ccxt>=4.0.0
+
+# Configuration
+python-dotenv>=1.0.0
+pyyaml>=6.0
+
+# HTTP requests (for Telegram)
+requests>=2.31.0
+
+# MySQL Database
+mysql-connector-python>=8.0.0
+PyMySQL>=1.1.0
+SQLAlchemy>=2.0.0
+
+# CLI
+argparse  # Built-in
+
+# Dashboard web
+flask>=3.0.0
+
+# Telegram interactive commands
+python-telegram-bot>=20.0
+
+# Daily summary scheduler
+schedule>=1.2.0
+
+# Testing
+pytest>=7.0.0
+
+# Data analysis (backtesting)
+pandas>=2.0.0

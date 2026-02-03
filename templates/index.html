@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GridMaster Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg-primary: #0d1117;
+            --bg-secondary: #161b22;
+            --bg-card: #1c2128;
+            --border: #30363d;
+            --text-primary: #e6edf3;
+            --text-secondary: #8b949e;
+            --green: #3fb950;
+            --red: #f85149;
+            --yellow: #d29922;
+            --blue: #58a6ff;
+            --purple: #bc8cff;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        .header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .header h1 {
+            font-size: 1.4rem;
+            color: var(--blue);
+        }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .badge-mode {
+            background: rgba(88, 166, 255, 0.15);
+            color: var(--blue);
+            border: 1px solid rgba(88, 166, 255, 0.3);
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+        }
+
+        .status-running { background: var(--green); box-shadow: 0 0 8px var(--green); }
+        .status-paused { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); }
+        .status-stopped { background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+        .header-right {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .grid-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .card-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .card-value {
+            font-size: 1.6rem;
+            font-weight: bold;
+        }
+
+        .card-sub {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .positive { color: var(--green); }
+        .negative { color: var(--red); }
+        .neutral { color: var(--text-primary); }
+
+        .grid-charts {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        @media (max-width: 768px) {
+            .grid-charts {
+                grid-template-columns: 1fr;
+            }
+            .grid-cards {
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            }
+        }
+
+        .chart-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .chart-title {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 250px;
+        }
+
+        .table-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 24px;
+            overflow-x: auto;
+        }
+
+        .table-title {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        th {
+            text-align: left;
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-weight: normal;
+            text-transform: uppercase;
+            font-size: 0.7rem;
+            letter-spacing: 1px;
+        }
+
+        td {
+            padding: 8px 12px;
+            border-bottom: 1px solid rgba(48, 54, 61, 0.5);
+        }
+
+        tr:hover {
+            background: rgba(88, 166, 255, 0.05);
+        }
+
+        .config-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 12px;
+        }
+
+        .config-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(48, 54, 61, 0.3);
+        }
+
+        .config-key {
+            color: var(--text-secondary);
+        }
+
+        .config-val {
+            color: var(--text-primary);
+            font-weight: bold;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 16px;
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .loading {
+            color: var(--text-secondary);
+            text-align: center;
+            padding: 40px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <h1>GridMaster</h1>
+            <span class="badge badge-mode" id="mode-badge">--</span>
+            <span id="status-indicator">
+                <span class="status-dot status-stopped"></span>
+                <span id="status-text">Cargando...</span>
+            </span>
+        </div>
+        <div class="header-right">
+            <span id="symbol-display">--</span> |
+            Uptime: <span id="uptime-display">--</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Metric Cards -->
+        <div class="grid-cards">
+            <div class="card">
+                <div class="card-label">Precio Actual</div>
+                <div class="card-value neutral" id="card-price">--</div>
+                <div class="card-sub" id="card-symbol">--</div>
+            </div>
+            <div class="card">
+                <div class="card-label">P&L Total</div>
+                <div class="card-value" id="card-pnl">--</div>
+                <div class="card-sub" id="card-return">--</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Trades</div>
+                <div class="card-value neutral" id="card-trades">--</div>
+                <div class="card-sub" id="card-trades-day">--</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Win Rate</div>
+                <div class="card-value neutral" id="card-winrate">--</div>
+                <div class="card-sub" id="card-pf">--</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Max Drawdown</div>
+                <div class="card-value" id="card-drawdown">--</div>
+                <div class="card-sub" id="card-dd-current">--</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Valor Portfolio</div>
+                <div class="card-value neutral" id="card-value">--</div>
+                <div class="card-sub" id="card-initial">--</div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="grid-charts">
+            <div class="chart-container">
+                <div class="chart-title">Grid Levels + Precio Actual</div>
+                <div class="chart-wrapper">
+                    <canvas id="gridChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-container">
+                <div class="chart-title">Profit por Hora (24h)</div>
+                <div class="chart-wrapper">
+                    <canvas id="hourlyChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Trades Table -->
+        <div class="table-container">
+            <div class="table-title">Trades Recientes</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Hora</th>
+                        <th>Compra</th>
+                        <th>Venta</th>
+                        <th>Cantidad</th>
+                        <th>Profit</th>
+                        <th>%</th>
+                    </tr>
+                </thead>
+                <tbody id="trades-body">
+                    <tr><td colspan="6" class="loading">Cargando trades...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Config Panel -->
+        <div class="table-container">
+            <div class="table-title">Configuracion</div>
+            <div class="config-grid" id="config-grid">
+                <div class="loading">Cargando configuracion...</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        GridMaster v2.0 | Ultima actualizacion: <span id="last-update">--</span>
+    </div>
+
+    <script>
+        let gridChart = null;
+        let hourlyChart = null;
+
+        const chartDefaults = {
+            color: '#8b949e',
+            borderColor: '#30363d',
+        };
+
+        Chart.defaults.color = chartDefaults.color;
+        Chart.defaults.borderColor = chartDefaults.borderColor;
+
+        async function fetchJSON(url) {
+            try {
+                const res = await fetch(url);
+                return await res.json();
+            } catch (e) {
+                console.error(`Error fetching ${url}:`, e);
+                return null;
+            }
+        }
+
+        function formatPrice(p) {
+            return '$' + Number(p).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function formatProfit(p) {
+            const sign = p >= 0 ? '+' : '';
+            return sign + '$' + Number(p).toFixed(4);
+        }
+
+        async function updateStatus() {
+            const data = await fetchJSON('/api/status');
+            if (!data) return;
+
+            document.getElementById('mode-badge').textContent = data.mode.toUpperCase();
+            document.getElementById('symbol-display').textContent = data.symbol;
+            document.getElementById('uptime-display').textContent = data.uptime;
+            document.getElementById('card-price').textContent = formatPrice(data.current_price);
+            document.getElementById('card-symbol').textContent = data.symbol;
+
+            const dot = document.querySelector('.status-dot');
+            const statusText = document.getElementById('status-text');
+            dot.className = 'status-dot';
+
+            if (data.paused) {
+                dot.classList.add('status-paused');
+                statusText.textContent = 'Pausado';
+            } else if (data.running) {
+                dot.classList.add('status-running');
+                statusText.textContent = 'Activo';
+            } else {
+                dot.classList.add('status-stopped');
+                statusText.textContent = 'Detenido';
+            }
+        }
+
+        async function updateMetrics() {
+            const data = await fetchJSON('/api/metrics');
+            if (!data) return;
+
+            const pnlEl = document.getElementById('card-pnl');
+            pnlEl.textContent = formatProfit(data.total_profit_usdt);
+            pnlEl.className = 'card-value ' + (data.total_profit_usdt >= 0 ? 'positive' : 'negative');
+
+            document.getElementById('card-return').textContent =
+                (data.total_return_pct >= 0 ? '+' : '') + data.total_return_pct + '%';
+
+            document.getElementById('card-trades').textContent = data.total_trades;
+            document.getElementById('card-trades-day').textContent = data.trades_per_day + ' /dia';
+            document.getElementById('card-winrate').textContent = data.win_rate + '%';
+            document.getElementById('card-pf').textContent = 'PF: ' + data.profit_factor;
+
+            const ddEl = document.getElementById('card-drawdown');
+            ddEl.textContent = data.max_drawdown_pct + '%';
+            ddEl.className = 'card-value ' + (data.max_drawdown_pct > 3 ? 'negative' : 'neutral');
+
+            document.getElementById('card-dd-current').textContent = 'Actual: ' + data.current_drawdown_pct + '%';
+            document.getElementById('card-value').textContent = formatPrice(data.current_value);
+            document.getElementById('card-initial').textContent = 'Inicial: ' + formatPrice(data.initial_value);
+        }
+
+        async function updateGridChart() {
+            const data = await fetchJSON('/api/grid');
+            if (!data || !data.levels) return;
+
+            const labels = data.levels.map(l => l.index);
+            const prices = data.levels.map(l => l.price);
+            const colors = data.levels.map(l => {
+                if (!l.has_order) return 'rgba(139,148,158,0.3)';
+                return l.side === 'buy' ? 'rgba(63,185,80,0.7)' : 'rgba(248,81,73,0.7)';
+            });
+            const borders = data.levels.map(l => {
+                if (!l.has_order) return 'rgba(139,148,158,0.5)';
+                return l.side === 'buy' ? '#3fb950' : '#f85149';
+            });
+
+            const chartData = {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Grid Levels',
+                        data: prices,
+                        backgroundColor: colors,
+                        borderColor: borders,
+                        borderWidth: 1,
+                        type: 'bar',
+                    },
+                ],
+            };
+
+            // Add current price line
+            const annotation = {
+                type: 'line',
+                yMin: data.current_price,
+                yMax: data.current_price,
+                borderColor: '#58a6ff',
+                borderWidth: 2,
+                borderDash: [5, 5],
+                label: {
+                    content: 'Precio: ' + formatPrice(data.current_price),
+                    display: true,
+                    position: 'start',
+                    color: '#58a6ff',
+                    font: { size: 11 },
+                },
+            };
+
+            if (gridChart) {
+                gridChart.data = chartData;
+                gridChart.update('none');
+            } else {
+                gridChart = new Chart(document.getElementById('gridChart'), {
+                    type: 'bar',
+                    data: chartData,
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                        },
+                        scales: {
+                            y: {
+                                grid: { color: 'rgba(48,54,61,0.5)' },
+                                ticks: {
+                                    callback: v => '$' + v.toLocaleString(),
+                                },
+                            },
+                            x: {
+                                grid: { display: false },
+                                title: { display: true, text: 'Grid Level' },
+                            },
+                        },
+                    },
+                });
+            }
+        }
+
+        async function updateHourlyChart() {
+            const data = await fetchJSON('/api/hourly');
+            if (!data) return;
+
+            const labels = data.map(d => d.hour.split(' ')[1] || d.hour);
+            const profits = data.map(d => d.profit_usdt);
+            const colors = profits.map(p => p >= 0 ? 'rgba(63,185,80,0.7)' : 'rgba(248,81,73,0.7)');
+            const borders = profits.map(p => p >= 0 ? '#3fb950' : '#f85149');
+
+            const chartData = {
+                labels: labels,
+                datasets: [{
+                    label: 'Profit (USDT)',
+                    data: profits,
+                    backgroundColor: colors,
+                    borderColor: borders,
+                    borderWidth: 1,
+                }],
+            };
+
+            if (hourlyChart) {
+                hourlyChart.data = chartData;
+                hourlyChart.update('none');
+            } else {
+                hourlyChart = new Chart(document.getElementById('hourlyChart'), {
+                    type: 'bar',
+                    data: chartData,
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                        },
+                        scales: {
+                            y: {
+                                grid: { color: 'rgba(48,54,61,0.5)' },
+                                ticks: {
+                                    callback: v => '$' + v.toFixed(4),
+                                },
+                            },
+                            x: {
+                                grid: { display: false },
+                            },
+                        },
+                    },
+                });
+            }
+        }
+
+        async function updateTrades() {
+            const data = await fetchJSON('/api/trades');
+            if (!data) return;
+
+            const tbody = document.getElementById('trades-body');
+
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="loading">Sin trades recientes</td></tr>';
+                return;
+            }
+
+            const rows = data.reverse().map(t => {
+                const time = new Date(t.timestamp).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+                const cls = t.profit_usdt >= 0 ? 'positive' : 'negative';
+                const sign = t.profit_usdt >= 0 ? '+' : '';
+                return `<tr>
+                    <td>${time}</td>
+                    <td>${formatPrice(t.buy_price)}</td>
+                    <td>${formatPrice(t.sell_price)}</td>
+                    <td>${t.quantity}</td>
+                    <td class="${cls}">${sign}$${t.profit_usdt.toFixed(4)}</td>
+                    <td class="${cls}">${sign}${t.profit_pct.toFixed(2)}%</td>
+                </tr>`;
+            });
+
+            tbody.innerHTML = rows.join('');
+        }
+
+        async function updateConfig() {
+            const data = await fetchJSON('/api/config');
+            if (!data) return;
+
+            const configMap = {
+                'Modo': data.mode.toUpperCase(),
+                'Par': data.symbol,
+                'Inversion': formatPrice(data.total_investment),
+                'Tipo Grid': data.grid_type,
+                'Precio Inferior': formatPrice(data.lower_price),
+                'Precio Superior': formatPrice(data.upper_price),
+                'Num Grids': data.num_grids,
+                'Intervalo Check': data.check_interval + 's',
+                'Trailing': data.trailing_enabled ? 'SI' : 'NO',
+                'Circuit Breaker': data.circuit_breaker_enabled ? 'SI' : 'NO',
+                'Resumen Diario': data.daily_summary ? data.daily_summary_hour + ':00' : 'NO',
+            };
+
+            const grid = document.getElementById('config-grid');
+            grid.innerHTML = Object.entries(configMap).map(([k, v]) =>
+                `<div class="config-item">
+                    <span class="config-key">${k}</span>
+                    <span class="config-val">${v}</span>
+                </div>`
+            ).join('');
+        }
+
+        async function refreshAll() {
+            await Promise.all([
+                updateStatus(),
+                updateMetrics(),
+                updateGridChart(),
+                updateHourlyChart(),
+                updateTrades(),
+            ]);
+            document.getElementById('last-update').textContent =
+                new Date().toLocaleTimeString('es-AR');
+        }
+
+        // Initial load
+        refreshAll();
+        updateConfig();
+
+        // Auto-refresh every 10 seconds
+        setInterval(refreshAll, 10000);
+        // Config refresh every 60 seconds
+        setInterval(updateConfig, 60000);
+    </script>
+</body>
+</html>

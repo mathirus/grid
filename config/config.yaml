@@ -1,0 +1,54 @@
+# =============================================
+# GRID TRADING BOT - CONFIGURACION
+# =============================================
+# Ajustar estos valores segun tu estrategia
+
+# ----- TRADING -----
+trading:
+  symbol: "SOL/USDT"           # Par de trading - SOL mas volatil que BTC
+  total_investment: 600        # Capital simulado 3x leverage ($200 x 3)
+
+# ----- GRID PARAMETERS -----
+grid:
+  type: "arithmetic"           # "arithmetic" (uniforme) o "geometric" (porcentual)
+  lower_price: 101             # Limite inferior del rango (USD)
+  upper_price: 107             # Limite superior del rango (USD)
+  num_grids: 15                # 15 niveles = $0.40 spacing (~0.39% bruto)
+  # Spacing $0.40 = 0.39% bruto - 0.2% fees = ~0.19% neto por ciclo
+
+# ----- BOT SETTINGS -----
+bot:
+  check_interval: 5            # Check cada 5s - ultra rapido
+  max_retries: 3               # Reintentos en caso de error de conexion
+  retry_delay: 10              # Segundos entre reintentos
+
+# ----- TRAILING GRID (AVANZADO) -----
+trailing:
+  enabled: false               # Activar trailing grid
+  distance_pct: 2.0            # Mover grid si precio sale X% del rango
+  cooldown_seconds: 300        # Esperar antes de mover el grid de nuevo
+
+# ----- CIRCUIT BREAKER (SEGURIDAD) -----
+circuit_breaker:
+  enabled: true                # Activar pausas de emergencia
+  volatility_threshold: 10     # Pausar si volatilidad > X% en 1 hora
+  cooldown_minutes: 60         # Tiempo de pausa antes de reactivar
+  max_daily_loss_pct: 5        # Pausar si perdida diaria > X%
+
+# ----- NOTIFICACIONES -----
+notifications:
+  telegram_enabled: true       # Enviar notificaciones por Telegram
+  notify_on_trade: true        # Notificar cada trade completado
+  notify_on_error: true        # Notificar errores
+  notify_on_pause: true        # Notificar cuando circuit breaker actua
+  daily_summary: true          # Enviar resumen diario
+  daily_summary_hour: 20       # Hora del resumen (20 = 8 PM)
+
+# ----- LOGGING -----
+logging:
+  level: "INFO"                # DEBUG, INFO, WARNING, ERROR
+  log_to_file: true            # Guardar logs en archivo
+  log_to_console: true         # Mostrar logs en consola
+  json_logging: true           # Logs estructurados en JSON para analisis
+  max_log_size_mb: 50          # Rotar logs cuando superen este tamano
+  keep_logs_days: 30           # Dias de logs a mantener
